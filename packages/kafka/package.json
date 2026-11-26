@@ -19,8 +19,7 @@
         "kafkajs-snappy": "1.1.0",
         "long": "5.3.2",
         "murmurhash": "2.0.1",
-        "opentracing": "0.14.7",
-        "uuid": "14.0.1"
+        "opentracing": "0.14.7"
     },
     "devDependencies": {
         "@walmartlabs/cookie-cutter-core": "^1.6.0-beta"
