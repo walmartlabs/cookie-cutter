@@ -53,6 +53,14 @@ export class CosmosConfiguration implements ICosmosConfiguration {
 
 @config.section
 export class BlobStorageConfiguration implements IBlobStorageConfiguration {
+    @config.field(config.converters.timespan)
+    public set requestTimeout(_: number) {
+        config.noop();
+    }
+    public get requestTimeout(): number {
+        return config.noop();
+    }
+
     @config.field(config.converters.string)
     public set storageAccount(_: string) {
         config.noop();

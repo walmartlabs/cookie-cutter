@@ -32,6 +32,8 @@ export interface ICosmosConfiguration {
  * uses the account and key to construct a standard url and connect
  */
 export interface IBlobStorageConfiguration {
+    /** Upload timeout in milliseconds, including retries. Omit or set to zero for SDK defaults. */
+    readonly requestTimeout?: number;
     readonly storageAccount?: string;
     readonly storageAccessKey?: string;
     readonly container: string;
