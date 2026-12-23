@@ -169,7 +169,18 @@ export class GrpcInputSource implements IInputSource, IRequireInitialization {
                     span.setTag(GrpcOpenTracingTagKeys.ProtoType, type);
 
                     const msgRef = new MessageRef(meta, msg, span.context());
-                    msgRef.once("released", async (_, value, error): Promise<void> => {
+                    msgRef.once("released", async (source, value, error): Promise<void> => {
+                        if (
+                            !isStreaming(call) &&
+                            source.wasDispatched &&
+                            value === undefined &&
+                            error === undefined
+                        ) {
+                            error = this.createError(
+                                "unary handler returned no response",
+                                status.INTERNAL
+                            );
+                        }
                         if (error) {
                             failSpan(span, error);
                         }

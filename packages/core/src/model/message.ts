@@ -18,6 +18,7 @@ export interface IMetadata {
 export class MessageRef {
     private readonly listeners: ReleaseCallbackFn[];
     private evicted: boolean = false;
+    private dispatched: boolean = false;
 
     constructor(
         private meta: IMetadata,
@@ -51,6 +52,14 @@ export class MessageRef {
 
     public getAllMetadata(): IMetadata {
         return this.meta;
+    }
+
+    public markDispatched(): void {
+        this.dispatched = true;
+    }
+
+    public get wasDispatched(): boolean {
+        return this.dispatched;
     }
 
     public evict() {

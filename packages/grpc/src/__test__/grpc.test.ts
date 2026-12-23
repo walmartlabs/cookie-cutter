@@ -5,6 +5,7 @@ This source code is licensed under the Apache 2.0 license found in the
 LICENSE file in the root directory of this source tree.
 */
 
+import { status } from "@grpc/grpc-js";
 import { networkInterfaces } from "os";
 
 import {
@@ -14,6 +15,7 @@ import {
     IDispatchContext,
     IDisposable,
     IRequireInitialization,
+    ParallelismMode,
     sleep,
 } from "@walmartlabs/cookie-cutter-core";
 import { SpanContext } from "opentracing";
@@ -84,7 +86,8 @@ export const SampleServiceDefinition = {
 function testApp(
     handler: any,
     host?: string,
-    options?: IGrpcServerOptions
+    options?: IGrpcServerOptions,
+    mode?: ParallelismMode
 ): CancelablePromise<void> {
     return Application.create()
         .input()
@@ -101,7 +104,7 @@ function testApp(
         )
         .done()
         .dispatch(handler)
-        .run(ErrorHandlingMode.LogAndContinue);
+        .run(ErrorHandlingMode.LogAndContinue, mode);
 }
 
 async function createClient(
@@ -259,6 +262,26 @@ describe("gRPC source", () => {
         }
     });
 
+    it.each([ParallelismMode.Serial, ParallelismMode.Concurrent, ParallelismMode.Rpc])(
+        "reports a missing unary response in mode %i",
+        async (mode) => {
+            const onNoStreaming = jest.fn(async () => undefined);
+            const app = testApp({ onNoStreaming }, undefined, undefined, mode);
+
+            try {
+                const client = await createClient();
+                await expect(client.NoStreaming({ id: 15 })).rejects.toMatchObject({
+                    code: status.INTERNAL,
+                    details: "unary handler returned no response",
+                });
+                expect(onNoStreaming).toHaveBeenCalledTimes(1);
+            } finally {
+                app.cancel();
+                await app;
+            }
+        }
+    );
+
     it("throws error for unhandled operations", async () => {
         const app = testApp({});
 
@@ -266,6 +289,7 @@ describe("gRPC source", () => {
             const client = await createClient();
             const response = client.NoStreaming({ id: 15 });
             await expect(response).rejects.toThrow(/not implemented/);
+            await expect(response).rejects.toMatchObject({ code: status.UNIMPLEMENTED });
         } finally {
             app.cancel();
             await app;
