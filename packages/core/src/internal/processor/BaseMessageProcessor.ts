@@ -161,6 +161,7 @@ export abstract class BaseMessageProcessor implements IRequireInitialization {
             context.retry = retry;
             try {
                 const val = await this.dispatcher.dispatch(msg.payload, context, metadata);
+                msg.markDispatched();
                 context.handlerResult.error = undefined;
                 return val;
             } catch (e) {
