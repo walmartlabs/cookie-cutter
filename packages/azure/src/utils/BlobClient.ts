@@ -21,6 +21,7 @@ import { streamToString } from "./helpers";
 
 export class BlobClient implements IBlobClient, IRequireInitialization {
     private client: BlobServiceClient;
+    private readonly requestTimeout?: number;
     private containerName: string;
     private storageAccount: string;
     private tracer: Tracer;
@@ -28,6 +29,13 @@ export class BlobClient implements IBlobClient, IRequireInitialization {
     private spanOperationName = "Azure Blob Client Call";
 
     constructor(config: IBlobStorageConfiguration) {
+        const { requestTimeout } = config;
+        if (
+            requestTimeout !== undefined &&
+            (!Number.isInteger(requestTimeout) || requestTimeout < 0 || requestTimeout > 2147483647)
+        ) {
+            throw new RangeError("requestTimeout must be an integer between 0 and 2147483647 ms");
+        }
         if (config.connectionString) {
             this.client = BlobServiceClient.fromConnectionString(config.connectionString);
         } else if (config.url) {
@@ -45,6 +53,7 @@ export class BlobClient implements IBlobClient, IRequireInitialization {
                 new StorageSharedKeyCredential(config.storageAccount, config.storageAccessKey)
             );
         }
+        this.requestTimeout = requestTimeout;
         this.containerName = config.container;
         this.storageAccount = config.storageAccount;
 
@@ -150,7 +159,10 @@ export class BlobClient implements IBlobClient, IRequireInitialization {
             .getBlockBlobClient(blobId);
 
         try {
-            const result = await blobClient.upload(content, Buffer.byteLength(content));
+            const options = this.requestTimeout
+                ? { abortSignal: AbortSignal.timeout(this.requestTimeout) }
+                : undefined;
+            const result = await blobClient.upload(content, Buffer.byteLength(content), options);
 
             span.setTag(Tags.HTTP_STATUS_CODE, result._response.status);
             this.metrics.increment(
