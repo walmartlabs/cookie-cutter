@@ -87,6 +87,8 @@ class MyRootConfig implements IMyRootConfig {
 }
 ```
 
+Assigned fields, including defaults, are enumerable on the parsed configuration. Object spread copies their converted values, and `JSON.stringify` includes serializable fields. Avoid logging or serializing the whole configuration when it contains sensitive values.
+
 ## Default Configurations
 
 The `config.parse` function accepts an optional 3rd parameter for default configuration values that will be used for keys not present in the 2nd argument object.

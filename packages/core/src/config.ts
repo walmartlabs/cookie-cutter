@@ -75,7 +75,7 @@ export function parse<T>(TRoot: IClassType<T>, actual: any, base?: Partial<T>): 
 
     if (isSection(actual)) {
         throw new Error(
-            "The value of `actual` has no enumerable properties. Make sure the object being " +
+            "The value of `actual` is already a configuration section. Make sure the object being " +
                 "passed is not the output of `config.parse<T>()` (i.e. does not have the '@section' decorator)."
         );
     }
@@ -106,7 +106,6 @@ export function field<T>(sectionOrConvertFn: (new () => T) | ValueConvertFn) {
                     if (converted !== undefined) {
                         self.__values[propertyKeyName] = converted;
                     }
-                    self.__assignedProperties.add(propertyKeyName);
                 } else {
                     const subSection = new sectionOrConvertFn();
                     if (verifyIsSection(subSection)) {
@@ -120,8 +119,16 @@ export function field<T>(sectionOrConvertFn: (new () => T) | ValueConvertFn) {
                             }
                         }
                         self.__values[propertyKeyName] = subSection;
-                        self.__assignedProperties.add(propertyKeyName);
                     }
+                }
+
+                // Expose assigned fields on this instance, keeping the setter for later conversions.
+                if (!self.__assignedProperties.has(propertyKeyName)) {
+                    Object.defineProperty(self, propertyKeyName, {
+                        ...descriptor,
+                        enumerable: true,
+                    });
+                    self.__assignedProperties.add(propertyKeyName);
                 }
             }
         };
