@@ -202,6 +202,22 @@ describe("Primitive Values", () => {
         expect(actual.timeout).toBeUndefined();
     });
 
+    it("enumerates assigned fields without losing conversion on subsequent writes", () => {
+        const actual = config.parse(Config, { timeout: "1m" }, { num: 5, timeout: 1000 });
+        expect(Object.keys(actual).sort()).toEqual(["num", "timeout"]);
+        expect({ ...actual }).toEqual({ num: 5, timeout: 60000 });
+
+        Object.assign(actual, { timeout: "10s" });
+        expect(actual.timeout).toBe(10000);
+        expect(Object.keys(config.parse(Config, {}))).toEqual([]);
+    });
+
+    it("keeps the converted default when the supplied value converts to undefined", () => {
+        const actual = config.parse(Config, { num: undefined }, { num: 5 });
+        expect({ ...actual }).toEqual({ num: 5 });
+        expect(JSON.stringify(actual)).toBe('{"num":5}');
+    });
+
     it("parses correctly typed values", () => {
         const actual = config.parse(
             Config,
@@ -492,6 +508,12 @@ describe("Sections", () => {
             return config.noop();
         }
     }
+
+    it("enumerates nested fields and extensions without exposing section internals", () => {
+        const actual = config.parse(RootConfig, { sub: { str: "value", extra: 1 } });
+        expect(Object.keys(actual)).toEqual(["sub"]);
+        expect({ ...actual.sub }).toEqual({ str: "value", extra: 1 });
+    });
 
     it("parses empty object and preserves defaults", () => {
         const actual = config.parse(RootConfig, {}, Default);
